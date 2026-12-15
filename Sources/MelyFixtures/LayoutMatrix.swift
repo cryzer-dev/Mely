@@ -24,7 +24,7 @@ public enum LayoutMatrix {
     public static var all: [LayoutVariant] {
         Fixtures.screens.flatMap { screen -> [LayoutVariant] in
             let groups: [[LayoutVariant]] = [header(screen), sessions(screen), agents(screen), chat(screen), today(screen), tasks(screen), messages(screen),
-                                             music(screen), requests(screen), compact(screen), focus(screen), peeks(screen)]
+                                             music(screen), authenticator(screen), requests(screen), compact(screen), focus(screen), peeks(screen)]
             return groups.flatMap { $0 }
         }
     }
@@ -410,9 +410,39 @@ public enum LayoutMatrix {
             ("Message", PeekContent(id: "m", symbol: "bell.fill", tint: .blue, title: "Аня Смирнова",
                                     subtitle: "Созвон переносим на 15:30, ссылку кину в чат. Если не получится, давай завтра утром до стендапа, я весь день на встречах",
                                     appBundleId: "ru.keepcoder.Telegram", opensApp: true)),
+            ("AuthenticatorCopied", AuthenticatorPeeks.copied(
+                account: AuthenticatorAccount(issuer: "Corp VPN", label: "d.korolev@company.ru"),
+                code: "482910", remainingSeconds: 18, hidesCode: false)),
+            ("AuthenticatorEmpty", AuthenticatorPeeks.empty()),
         ]
         return samples.map { name, content in
             LayoutVariant("Peek_\(name)_\(screen.name)") { AnyView(Fixtures.peek(content, geometry: screen.geometry)) }
         }
+    }
+
+    static func authenticator(_ screen: Fixtures.Screen) -> [LayoutVariant] {
+        [
+            expanded("Authenticator_Empty", screen, .authenticator) {
+                Fixtures.authenticatorPage(store: Fixtures.authenticatorStore([]))
+            },
+            expanded("Authenticator_One", screen, .authenticator) {
+                Fixtures.authenticatorPage(store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorOne))
+            },
+            expanded("Authenticator_Many", screen, .authenticator) {
+                Fixtures.authenticatorPage(store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorMany))
+            },
+            expanded("Authenticator_Long", screen, .authenticator) {
+                Fixtures.authenticatorPage(store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorLong),
+                                           now: Fixtures.authenticatorExpiringNow)
+            },
+            expanded("Authenticator_Hidden", screen, .authenticator) {
+                Fixtures.authenticatorPage(store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorOne),
+                                           settings: Fixtures.authenticatorSettings(hidesCodes: true))
+            },
+            expanded("Authenticator_Copied", screen, .authenticator) {
+                let store = Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorOne)
+                return Fixtures.authenticatorPage(store: store, copiedId: store.orderedAccounts.first?.id)
+            },
+        ]
     }
 }

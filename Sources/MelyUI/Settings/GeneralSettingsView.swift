@@ -279,6 +279,7 @@ public struct ShortcutsSettingsView: View {
             Section {
                 row("⌃⌥Space", "Чат с Claude: челка открывается с полем ввода и окном, где ты был")
                 row("⌃⌥D", "Mely на рабочий стол и обратно")
+                row("⌃⌥K", "Скопировать основной код 2FA (настраивается в «Коды 2FA»)")
                 row("Esc", "Свернуть раскрытую челку")
             } footer: {
                 Text("Работают в любом приложении, разрешений не нужно.").foregroundStyle(.secondary)

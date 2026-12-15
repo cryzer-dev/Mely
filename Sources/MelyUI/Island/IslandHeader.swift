@@ -60,10 +60,12 @@ public struct IslandHeader: View {
     private var isMulti: Bool { agents?.isMulti == true }
 
     public var body: some View {
+        let tabWidth: CGFloat = items.count > 6 ? 28 : 32
+        let tabSpacing: CGFloat = items.count > 6 ? 3 : 4
         HStack(spacing: 0) {
-            HStack(spacing: 4) {
+            HStack(spacing: tabSpacing) {
                 ForEach(items) { item in
-                    HeaderTab(item: item, isOn: tabs.selected == item.tab) {
+                    HeaderTab(item: item, width: tabWidth, isOn: tabs.selected == item.tab) {
                         showsUsage = false
                         if item.tab == .chat { tabs.showChat() } else { tabs.selected = item.tab }
                     }
@@ -126,6 +128,7 @@ public struct IslandHeader: View {
 /// One section: an icon in a capsule, lit when chosen, with a count for unread messages.
 private struct HeaderTab: View {
     let item: IslandHeader.Item
+    var width: CGFloat = 32
     let isOn: Bool
     let action: () -> Void
     @State private var hovered = false
@@ -135,7 +138,7 @@ private struct HeaderTab: View {
             Image(systemName: item.icon)
                 .font(.system(size: MelyType.body, weight: .semibold))
                 .foregroundStyle(.white.opacity(isOn ? 1 : hovered ? 0.75 : 0.5))
-                .frame(width: 32, height: 22)
+                .frame(width: width, height: 22)
                 .background(.white.opacity(isOn ? 0.16 : hovered ? 0.07 : 0), in: Capsule())
                 .overlay(alignment: .topTrailing) {
                     if item.badge > 0 {

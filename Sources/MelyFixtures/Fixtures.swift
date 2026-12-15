@@ -61,6 +61,7 @@ public enum Fixtures {
             .init(.tasks, icon: "checklist", title: "Задачи"),
             .init(.music, icon: "music.note", title: "Музыка"),
             .init(.notifications, icon: "bell.fill", title: "Уведомления", badge: 3),
+            .init(.authenticator, icon: "key.fill", title: "Коды 2FA"),
         ], usage: usage ?? self.usage(.header), agents: agents, soundOn: true, heldOpen: held, updateAvailable: updateAvailable,
            showsUsage: showsUsage, toggleSound: {}, openSettings: {}, close: {})
     }

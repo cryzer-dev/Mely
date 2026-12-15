@@ -10,7 +10,7 @@ public enum UsageCounter: Hashable, Sendable {
     case meetingJoined
 
     public enum Tab: String, CaseIterable, Sendable {
-        case sessions, chat, today, tasks, music, notifications
+        case sessions, chat, today, tasks, music, notifications, authenticator
     }
 
     /// The key in the saved counts.
