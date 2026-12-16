@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/cryzer-dev/Mely/compare/v1.8.0...v1.9.0) (2026-12-16)
+
+
+### Новое
+
+* **2FA:** Коды 2FA (Google Authenticator / TOTP) в челке и по горячей клавише ([854356f](https://github.com/cryzer-dev/Mely/commit/854356fac54ab4bbcf2434141f982a9895a833c0))
+* **2FA:** Коды 2FA (Google Authenticator / TOTP) в челке и по горячей клавише ([8dea5f1](https://github.com/cryzer-dev/Mely/commit/8dea5f1b3fab4ce377cef0f1916c243bed11dac5))
+
 ## [1.8.0](https://github.com/cryzer-dev/Mely/compare/v1.7.0...v1.8.0) (2026-10-30)
 
 
