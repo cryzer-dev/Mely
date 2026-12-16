@@ -42,7 +42,7 @@ import Foundation
             #expect(Set(signal.parameters.keys).isSubset(of: ["day", "integrations", "tab"]))
         }
         #expect(UsageCounter.allKeys == ["islandOpened", "meetingJoined", "tab.sessions", "tab.chat", "tab.today", "tab.tasks",
-                                         "tab.music", "tab.notifications"])
+                                         "tab.music", "tab.notifications", "tab.authenticator"])
     }
 
     @Test func unknownSavedKeysAreDropped() throws {

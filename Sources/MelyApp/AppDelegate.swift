@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let reminders = RemindersIntegration()
     private let nowPlaying = NowPlayingIntegration()
     private let focus = FocusIntegration()
+    private let authenticator = AuthenticatorIntegration()
     private let tabs = IslandTabs()
     private let whatsNew = WhatsNewState()
     private let inboxSettings = InboxSettings()
@@ -99,9 +100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             },
             compactTrailing: AnyView(CompactSessionStatus(store: store, usage: sessions.usage, agents: agents, music: nowPlaying.model)),
-            expanded: { [chat, notifications, calendar, reminders, nowPlaying, focus, tabs, updateState, inbox, inboxSettings, telemetry, whatsNew] in
+            expanded: { [chat, notifications, calendar, reminders, nowPlaying, focus, authenticator, tabs, updateState, inbox, inboxSettings, telemetry, whatsNew] in
                 WithCharacter(settings: character, desktop: desktop) { ExpandedIsland(sessions: sessions, agents: agents, chat: chat, notifications: notifications, calendar: calendar,
-                               reminders: reminders, nowPlaying: nowPlaying, focus: focus, whatsNew: whatsNew,
+                               reminders: reminders, nowPlaying: nowPlaying, focus: focus, authenticator: authenticator, whatsNew: whatsNew,
                                tryIt: { [weak self] in self?.tryCodex() }, tabs: tabs, updates: updateState,
                                inbox: inbox, inboxSettings: inboxSettings, count: { telemetry.count($0) },
                                enableCalendar: { [weak self] in
@@ -109,9 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                    Task { await self.registry.setEnabled("calendar", true) }
                                }) }
             },
-            header: { [chat, notifications, calendar, reminders, nowPlaying, tabs, behavior, updateState, inbox, inboxSettings] in
+            header: { [chat, notifications, calendar, reminders, nowPlaying, authenticator, tabs, behavior, updateState, inbox, inboxSettings] in
                 ExpandedHeader(sessions: sessions, agents: agents, chat: chat, notifications: notifications, calendar: calendar, reminders: reminders,
-                               nowPlaying: nowPlaying,
+                               nowPlaying: nowPlaying, authenticator: authenticator,
                                tabs: tabs, behavior: behavior, updates: updateState,
                                inbox: inbox, inboxSettings: inboxSettings,
                                openSettings: { [weak self] in self?.openSettings() },
@@ -187,6 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry.register(reminders)
         registry.register(nowPlaying)
         registry.register(focus)
+        registry.register(authenticator)
+        authenticator.peek = { [weak self] in self?.island?.showPeek($0, for: .seconds(4)) }
         // A session starting is worth seeing: the wings come out with the timer.
         focus.onEvent = { [weak self] event in
             if event == .started { self?.island?.flashWings() }
@@ -241,6 +244,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } else if let url = self.updateState.notesURL(for: version) {
                     NSWorkspace.shared.open(url)
                 }
+            } else if id == AuthenticatorPeeks.emptyId {
+                self.authenticator.showSettings()
             } else if id.hasPrefix(RemindersIntegration.duePrefix) {
                 self.reminders.runPeekAction(id)
             } else {
@@ -255,7 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let reminders = self?.reminders, reminders.status == .running, reminders.settings.remindsUnderNotch else { return [] }
             return RemindersIntegration.notificationSources
         }
-        island?.presentation.dropFiles = { [weak self] urls in self?.attachToChat(urls) }
+        island?.presentation.dropFiles = { [weak self] urls in self?.handleDroppedFiles(urls) }
         chatHotKey = GlobalHotKey { [weak self] in self?.openChat() }
         desktop.start()
         Task { await registry.startEnabled() }
@@ -412,6 +417,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island?.expandForTyping()
     }
 
+    /// A file dropped on the notch: QR images go to «Коды 2FA» when that tab is open,
+    /// otherwise files attach to the next chat question.
+    private func handleDroppedFiles(_ urls: [URL]) {
+        if tabs.selected == .authenticator, authenticator.handleDroppedFiles(urls) { return }
+        attachToChat(urls)
+    }
+
     /// A file dropped on the notch goes to the next question.
     private func attachToChat(_ urls: [URL]) {
         guard let conversation = chat.conversation else { return }
@@ -470,6 +482,7 @@ private struct ExpandedIsland: View {
     let reminders: RemindersIntegration
     let nowPlaying: NowPlayingIntegration
     let focus: FocusIntegration
+    let authenticator: AuthenticatorIntegration
     let whatsNew: WhatsNewState
     /// «Попробовать …» on «Что нового».
     let tryIt: () -> Void
@@ -515,6 +528,7 @@ private struct ExpandedIsland: View {
         case .tasks: .tasks
         case .music: .music
         case .notifications: .notifications
+        case .authenticator: .authenticator
         }
     }
 
@@ -548,6 +562,11 @@ private struct ExpandedIsland: View {
                            ? AnyView(MiniPlayerView(model: nowPlaying.model, peeks: nowPlaying.peeks, send: { nowPlaying.send($0) },
                                                     seek: { nowPlaying.seek(to: $0) },
                                                     openSource: { nowPlaying.openSource($0) }))
+                           : nil,
+                       authenticator: authenticator.status != .off
+                           ? AnyView(AuthenticatorView(store: authenticator.store, settings: authenticator.settings,
+                                                       copy: { authenticator.copy($0) },
+                                                       openSettings: { authenticator.showSettings() }))
                            : nil,
                        whatsNew: whatsNew.isShowing ? AnyView(WhatsNewView(card: whatsNew.card, tryIt: tryIt,
                                                                            done: { [whatsNew] in whatsNew.dismiss() },
@@ -633,6 +652,7 @@ private struct ExpandedHeader: View {
     let calendar: CalendarIntegration
     let reminders: RemindersIntegration
     let nowPlaying: NowPlayingIntegration
+    let authenticator: AuthenticatorIntegration
     let tabs: IslandTabs
     let behavior: IslandBehavior
     let updates: UpdateState
@@ -651,6 +671,9 @@ private struct ExpandedHeader: View {
         }
         if NotificationsTab.isShown(notifications: notifications, calendar: calendar, settings: inboxSettings) {
             items.append(.init(.notifications, icon: "bell.fill", title: "Уведомления", badge: inbox.unseen))
+        }
+        if authenticator.status != .off {
+            items.append(.init(.authenticator, icon: "key.fill", title: "Коды 2FA"))
         }
         return IslandHeader(tabs: tabs, items: items, usage: sessions.usage, agents: agents, soundOn: behavior.soundOn,
                             heldOpen: !sessions.queue.requests.isEmpty,

@@ -257,7 +257,7 @@ private struct CardButton: View {
 @MainActor
 @Observable
 public final class IslandTabs {
-    public enum Tab: Hashable, Sendable { case sessions, chat, notifications, today, tasks, music }
+    public enum Tab: Hashable, Sendable { case sessions, chat, notifications, today, tasks, music, authenticator }
     public var selected: Tab = .sessions
     /// Bumped to put the cursor in the chat field.
     public var chatFocus = 0
@@ -305,6 +305,8 @@ public struct ClaudeOverview: View {
     let tasks: AnyView?
     /// The mini-player, while something plays (and 5 minutes after).
     let music: AnyView?
+    /// The «Коды 2FA» tab.
+    let authenticator: AnyView?
     /// «Что нового», once after an update: over any page, under a waiting request.
     let whatsNew: AnyView?
     let open: (ClaudeSession) -> Void
@@ -315,7 +317,8 @@ public struct ClaudeOverview: View {
 
     public init(store: SessionStore, queue: ApprovalQueue, usage: PlanUsageStore? = nil, agents: AgentsModel? = nil,
                 tabs: IslandTabs? = nil, chat: AnyView? = nil, notifications: AnyView? = nil,
-                today: AnyView? = nil, tasks: AnyView? = nil, music: AnyView? = nil, whatsNew: AnyView? = nil,
+                today: AnyView? = nil, tasks: AnyView? = nil, music: AnyView? = nil,
+                authenticator: AnyView? = nil, whatsNew: AnyView? = nil,
                 open: @escaping (ClaudeSession) -> Void,
                 decide: @escaping (PendingRequest, HookDecision) -> Void,
                 answerInTerminal: @escaping (PendingRequest) -> Void) {
@@ -329,6 +332,7 @@ public struct ClaudeOverview: View {
         self.today = today
         self.tasks = tasks
         self.music = music
+        self.authenticator = authenticator
         self.whatsNew = whatsNew
         self.open = open
         self.decide = decide
@@ -358,6 +362,8 @@ public struct ClaudeOverview: View {
                         tasks
                     } else if tabs.selected == .music, let music {
                         music
+                    } else if tabs.selected == .authenticator, let authenticator {
+                        authenticator
                     } else {
                         SessionsOverview(store: store, usage: usage, agents: agents, requests: queue.requests,
                                          showsHeader: false, open: open)

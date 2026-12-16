@@ -112,6 +112,12 @@ enum Snapshots {
             Snapshot(name: "Settings_Updates", view: AnyView(updateSettings())),
             Snapshot(name: "Settings_Tasks", view: AnyView(tasksSettings())),
             Snapshot(name: "Settings_Focus", view: AnyView(focusSettings())),
+            Snapshot(name: "Settings_Authenticator", view: AnyView(authenticatorSettings())),
+            Snapshot(name: "Authenticator_Tab", view: AnyView(authenticatorTab())),
+            Snapshot(name: "Authenticator_Empty", view: AnyView(authenticatorEmpty())),
+            Snapshot(name: "Authenticator_Peek", view: AnyView(peekCard(AuthenticatorPeeks.copied(
+                account: AuthenticatorAccount(issuer: "Corp VPN", label: "d.korolev@company.ru"),
+                code: "482910", remainingSeconds: 18, hidesCode: false)))),
             Snapshot(name: "Settings_Agents", view: AnyView(agentsSettings())),
             Snapshot(name: "Notifications_Tab", view: AnyView(messagesTab())),
             Snapshot(name: "PlanUsageGauge", view: AnyView(planUsage())),
@@ -1010,6 +1016,30 @@ extension Snapshots {
             FocusPicker(choices: [25, 30, 40, 50], task: "Отчёт по релизу", typed: "7") { _ in }
             FocusReplaceConfirm(current: "Отчёт по релизу", replace: {}, cancel: {})
         }
+        .background(.background)
+        .padding(16)
+        .background(backdrop)
+    }
+
+    @MainActor private static func authenticatorTab() -> some View {
+        expandedApp(.authenticator) {
+            Fixtures.authenticatorPage(store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorMany))
+        }
+    }
+
+    @MainActor private static func authenticatorEmpty() -> some View {
+        expandedApp(.authenticator) {
+            Fixtures.authenticatorPage(store: Fixtures.authenticatorStore([]))
+        }
+    }
+
+    @MainActor private static func authenticatorSettings() -> some View {
+        AuthenticatorSettingsView(
+            store: Fixtures.authenticatorStore(Fixtures.sampleAuthenticatorOne),
+            settings: Fixtures.authenticatorSettings(),
+            fixedNow: Fixtures.authenticatorNow,
+            close: {}
+        )
         .background(.background)
         .padding(16)
         .background(backdrop)
